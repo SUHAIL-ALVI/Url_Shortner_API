@@ -4,17 +4,14 @@ import db from '../db/index.js';
 import { urlTable } from '../models/index.js';
 import { nanoid } from 'nanoid';
 import { id } from 'zod/locales';
-
+import { ensureAuthenticated } from '../middleware/auth.middleware.js';
+import { generateUrlForUser } from '../services/user.service.js';
 
 const router = express.Router();
 
-    router.post('./shorten', async (req, res) => {
+    router.post('./shorten', ensureAuthenticated, async (req, res) => {
         const userId = req.user?.id;
-        if(!userId) {
-            return res.status(401)
-            .json({ error: 'You must be logged in to access this resource'})
-            
-        }
+        
         const validationresult =  await shortenPostRequestBodySchema.parse(req.body);
 
             if(validationresult.error) {
@@ -25,19 +22,8 @@ const router = express.Router();
             const { url, code } = validationresult.data;
 
             const shortCode = code ?? nanoid(8);
-
-            const [target] = await db.insert(urlTable).values({
-                shortCode,
-                targetURL: url,
-                userId: req.user.id
-
-            }).returning({
-                id: urlTable.id,
-                shortCode: urlTable.shortCode,
-                targetURL: urlTable.targetURL,
-
-            })
-            return res.status(201).json({ id: target.id, shortCode: target.shortCode, targetURL: target.targetURL});
-    })
-
+            // Check if the generated shortCode already exists
+            // If it does, generate a new one (this is a simple approach; in a real-world scenario, you might want to implement a more robust collision handling mechanism)
+          const result = await generateUrlForUser(req.user.id, shortCode, url);
+    });
 export default router;

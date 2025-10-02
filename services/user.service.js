@@ -1,5 +1,5 @@
 import db from '../db/index.js';
-import { userTable } from '../models/index.js';
+import { userTable, urlTable } from '../models/index.js';
 import { eq } from 'drizzle-orm';
 
 
@@ -18,4 +18,19 @@ export async function getUserByEmail(email) {
 
           return existingUser;
 }
+
+export async function generateUrlForUser(userId, shortCode, url) {
+  const [result] = await db.insert(urlTable).values({
+    shortCode,
+    targetURL: url,
+    userId,
+  }).returning({
+    id: urlTable.id,
+    shortCode: urlTable.shortCode,
+    targetURL: urlTable.targetURL,
+  });
+
+  return result; // just return the DB result
+}
+
 
